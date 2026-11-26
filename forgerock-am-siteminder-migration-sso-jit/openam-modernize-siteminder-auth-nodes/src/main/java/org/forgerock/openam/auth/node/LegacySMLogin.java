@@ -80,12 +80,12 @@ public class LegacySMLogin extends AbstractLegacyLoginNode {
 	public interface LegacyFRConfig extends AbstractLegacyLoginNode.Config {
 
 		/**
-		 * The name of the Siteminder service definition to use for this node.
+		 * The name of the Siteminder cluster to use for this node.
 		 *
-		 * @return the selected Siteminder service definition name
+		 * @return the selected Siteminder cluster name
 		 */
 		@Attribute(order = 100, choiceValuesClass = SiteminderServiceNameChoiceValues.class)
-		String siteminderServiceName();
+		String siteminderClusterName();
 	}
 
 	/**
@@ -106,15 +106,15 @@ public class LegacySMLogin extends AbstractLegacyLoginNode {
 			siteminderService = serviceRegistry.getRealmSingleton(SiteminderService.class, realm)
 					.flatMap(service -> {
 						try {
-							return Optional.ofNullable(service.definitions().get(config.siteminderServiceName()));
+							return Optional.ofNullable(service.smclusters().get(config.siteminderClusterName()));
 						} catch (SSOException | SMSException e) {
-							LOGGER.error("LegacySMLogin::constructor > Failed to read Siteminder definition: ", e);
+							LOGGER.error("LegacySMLogin::constructor > Failed to read Siteminder cluster: ", e);
 							return Optional.empty();
 						}
 					})
 					.orElseThrow(() -> new NodeProcessException(
-							"LegacySMLogin::LegacySMLogin > Siteminder service definition '"
-									+ config.siteminderServiceName() + "' not found in realm"));
+							"LegacySMLogin::LegacySMLogin > Siteminder cluster '"
+									+ config.siteminderClusterName() + "' not found in realm"));
 		} catch (SSOException | SMSException e) {
 			LOGGER.error("LegacySMLogin::constructor > SSOException | SMSException: ", e);
 			throw new NodeProcessException("LegacySMLogin::LegacySMLogin > Failed to read Siteminder service config");

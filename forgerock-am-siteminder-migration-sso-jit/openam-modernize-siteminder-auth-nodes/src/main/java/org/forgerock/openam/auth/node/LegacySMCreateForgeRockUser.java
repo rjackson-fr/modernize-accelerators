@@ -101,12 +101,12 @@ public class LegacySMCreateForgeRockUser extends AbstractLegacyCreateForgeRockUs
 		Map<String, String> migrationAttributesMap();
 
 		/**
-		 * The name of the Siteminder service definition to use for this node.
+		 * The name of the Siteminder cluster to use for this node.
 		 *
-		 * @return the selected Siteminder service definition name
+		 * @return the selected Siteminder cluster name
 		 */
 		@Attribute(order = 260, choiceValuesClass = SiteminderServiceNameChoiceValues.class)
-		String siteminderServiceName();
+		String siteminderClusterName();
 
 	}
 
@@ -129,16 +129,16 @@ public class LegacySMCreateForgeRockUser extends AbstractLegacyCreateForgeRockUs
 			siteminderService = serviceRegistry.getRealmSingleton(SiteminderService.class, realm)
 					.flatMap(service -> {
 						try {
-							return Optional.ofNullable(service.definitions().get(config.siteminderServiceName()));
+							return Optional.ofNullable(service.smclusters().get(config.siteminderClusterName()));
 						} catch (SSOException | SMSException e) {
-							logger.error("LegacySMCreateForgeRockUser::constructor > Failed to read Siteminder definition: ",
+							logger.error("LegacySMCreateForgeRockUser::constructor > Failed to read Siteminder cluster: ",
 									e);
 							return Optional.<SiteminderService.Named>empty();
 						}
 					})
 					.orElseThrow(() -> new NodeProcessException(
-							"LegacySMCreateForgeRockUser::LegacySMCreateForgeRockUser > Siteminder service definition '"
-									+ config.siteminderServiceName() + "' not found in realm"));
+							"LegacySMCreateForgeRockUser::LegacySMCreateForgeRockUser > Siteminder cluster '"
+									+ config.siteminderClusterName() + "' not found in realm"));
 		} catch (SSOException | SMSException e) {
 			logger.error("LegacySMCreateForgeRockUser::constructor > SSOException | SMSException: ", e);
 			throw new NodeProcessException(

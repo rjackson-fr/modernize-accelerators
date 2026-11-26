@@ -51,7 +51,7 @@ public class LegacySMPlugin extends AbstractNodeAmPlugin {
 	 */
 	@Override
 	public String getPluginVersion() {
-		return "1.3.0";
+		return "1.4.0";
 	}
 
 	/**
@@ -77,23 +77,23 @@ public class LegacySMPlugin extends AbstractNodeAmPlugin {
 	@Override
 	public void upgrade(String fromVersion) throws PluginException {
 		// Services. CM-325 moved all SiteminderService attributes into named
-		// sub-configuration definitions; the previous flat realm-level
-		// configuration is intentionally not carried over (clean break).
-		// Upgrading from a pre-1.2.0 schema: remove the old schema so that it is
-		// regenerated with the corrected resourceName. Later upgrades must keep
-		// the schema so existing realm configuration data survives.
-		if (fromVersion == null || fromVersion.isEmpty() || fromVersion.equals("0.0.0")
-				|| fromVersion.equals("1.1.0") || fromVersion.equals("1.2.0")) {
-			SSOToken adminToken = AccessController.doPrivileged(AdminTokenAction.getInstance());
-			try {
-				ServiceManager sm = new ServiceManager(adminToken);
-				if (sm.getServiceNames().contains("SiteminderService")) {
-					sm.removeService("SiteminderService", "1.0");
+		// sub-configuration clusters ("smclusters"); the previous flat
+		// realm-level configuration is intentionally not carried over (clean
+		// break from the released master version). Any upgrade from a
+		// pre-1.4.0 version removes the old service and node schemas so that
+		// they are regenerated from the annotated classes.
+		SSOToken adminToken = AccessController.doPrivileged(AdminTokenAction.getInstance());
+		try {
+			ServiceManager sm = new ServiceManager(adminToken);
+			for (String serviceName : new String[] { "SiteminderService", "LegacySMCreateForgeRockUser",
+					"LegacySMLogin", "LegacySMValidateToken" }) {
+				if (sm.getServiceNames().contains(serviceName)) {
+					sm.removeService(serviceName, "1.0");
 				}
-			} catch (SSOException | SMSException e) {
-				throw new PluginException(
-						"LegacySMPlugin::upgrade > Failed to remove previous SiteminderService schema", e);
 			}
+		} catch (SSOException | SMSException e) {
+			throw new PluginException(
+					"LegacySMPlugin::upgrade > Failed to remove previous Siteminder schemas", e);
 		}
 
 		pluginTools.installService(SiteminderService.class);

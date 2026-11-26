@@ -73,7 +73,7 @@ public class LegacySMLoginTest {
 	SiteminderService realmService;
 
 	@Mock
-	Multiple<SiteminderService.Named> definitions;
+	Multiple<SiteminderService.Named> smclusters;
 
 	private static final int VALID_CONFIG = 0;
 	private static final int INVALID_CONFIG = 1;
@@ -81,7 +81,7 @@ public class LegacySMLoginTest {
 	private static final String FALSE_OUTCOME = "false";
 	private static final String TRUE_OUTCOME = "true";
 	private static final String LEGACY_COOKIE_NAME = "SMSESSION";
-	private static final String DEFINITION_NAME = "test-definition";
+	private static final String CLUSTER_NAME = "test-definition";
 
 	private final UUID nodeId = UUID.randomUUID();
 
@@ -94,10 +94,10 @@ public class LegacySMLoginTest {
 		initMocks(this);
 		when(secrets.getRealmSecrets(realm)).thenReturn(null);
 		when(agentAPI.init(initDef)).thenReturn(AgentAPI.SUCCESS);
-		when(smConfig.siteminderServiceName()).thenReturn(DEFINITION_NAME);
+		when(smConfig.siteminderClusterName()).thenReturn(CLUSTER_NAME);
 		given(serviceRegistry.getRealmSingleton(SiteminderService.class, realm)).willReturn(Optional.of(realmService));
-		given(realmService.definitions()).willReturn(definitions);
-		given(definitions.get(DEFINITION_NAME))
+		given(realmService.smclusters()).willReturn(smclusters);
+		given(smclusters.get(CLUSTER_NAME))
 				.willReturn((SiteminderService.Named) generateConfigs().get(VALID_CONFIG).orElse(null));
 	}
 
@@ -120,7 +120,7 @@ public class LegacySMLoginTest {
 
 	@Test
 	public void testInvalidConfigurationAgent4x() throws NodeProcessException, SMSException, SSOException {
-		given(definitions.get(DEFINITION_NAME))
+		given(smclusters.get(CLUSTER_NAME))
 				.willReturn((SiteminderService.Named) generateConfigs().get(INVALID_CONFIG).orElse(null));
 		LegacySMLogin node = new LegacySMLogin(smConfig, nodeId, realm, secrets, serviceRegistry);
 		try {
@@ -134,7 +134,7 @@ public class LegacySMLoginTest {
 
 	@Test
 	public void testInvalidConfigurationAgent5x() throws NodeProcessException, SMSException, SSOException {
-		given(definitions.get(DEFINITION_NAME))
+		given(smclusters.get(CLUSTER_NAME))
 				.willReturn((SiteminderService.Named) generateConfigs().get(INVALID_AGENT_CONFIG).orElse(null));
 		LegacySMLogin node = new LegacySMLogin(smConfig, nodeId, realm, secrets, serviceRegistry);
 		try {
@@ -200,7 +200,7 @@ public class LegacySMLoginTest {
 
 			@Override
 		public String name() {
-			return DEFINITION_NAME;
+			return CLUSTER_NAME;
 		}
 
 		@Override
@@ -322,7 +322,7 @@ public class LegacySMLoginTest {
 
 			@Override
 		public String name() {
-			return DEFINITION_NAME;
+			return CLUSTER_NAME;
 		}
 
 		@Override
@@ -444,7 +444,7 @@ public class LegacySMLoginTest {
 
 			@Override
 		public String name() {
-			return DEFINITION_NAME;
+			return CLUSTER_NAME;
 		}
 
 		@Override

@@ -58,7 +58,7 @@ public class LegacySMValidateTokenTest {
 	SiteminderService realmService;
 
 	@Mock
-	Multiple<SiteminderService.Named> definitions;
+	Multiple<SiteminderService.Named> smclusters;
 
 	@Mock
 	Realm realm;
@@ -68,22 +68,22 @@ public class LegacySMValidateTokenTest {
 	private static final int INVALID_AGENT_CONFIG = 2;
 	private static final String FALSE_OUTCOME = "false";
 	private static final String LEGACY_COOKIE_NAME = "SMSESSION";
-	private static final String DEFINITION_NAME = "test-definition";
+	private static final String CLUSTER_NAME = "test-definition";
 	private final JsonValue sharedState = JsonValue.json(ImmutableMap.of(USERNAME, "kp-test", REALM, "/"));
 
 	@BeforeMethod
 	private void setup() throws SMSException, SSOException {
 		initMocks(this);
-		given(smConfig.siteminderServiceName()).willReturn(DEFINITION_NAME);
+		given(smConfig.siteminderClusterName()).willReturn(CLUSTER_NAME);
 		given(serviceRegistry.getRealmSingleton(SiteminderService.class, realm)).willReturn(Optional.of(realmService));
-		given(realmService.definitions()).willReturn(definitions);
-		given(definitions.get(DEFINITION_NAME))
+		given(realmService.smclusters()).willReturn(smclusters);
+		given(smclusters.get(CLUSTER_NAME))
 				.willReturn((SiteminderService.Named) generateConfigs().get(VALID_CONFIG).orElse(null));
 	}
 
 	@Test
 	public void testInvalidConfigurationAgent4x() throws NodeProcessException, SMSException, SSOException {
-		given(definitions.get(DEFINITION_NAME))
+		given(smclusters.get(CLUSTER_NAME))
 				.willReturn((SiteminderService.Named) generateConfigs().get(INVALID_CONFIG).orElse(null));
 		LegacySMValidateToken node = new LegacySMValidateToken(smConfig, realm, secrets, serviceRegistry);
 		try {
@@ -97,7 +97,7 @@ public class LegacySMValidateTokenTest {
 
 	@Test
 	public void testInvalidConfigurationAgent5x() throws NodeProcessException, SMSException, SSOException {
-		given(definitions.get(DEFINITION_NAME))
+		given(smclusters.get(CLUSTER_NAME))
 				.willReturn((SiteminderService.Named) generateConfigs().get(INVALID_AGENT_CONFIG).orElse(null));
 		LegacySMValidateToken node = new LegacySMValidateToken(smConfig, realm, secrets, serviceRegistry);
 		try {
@@ -180,7 +180,7 @@ public class LegacySMValidateTokenTest {
 
 			@Override
 			public String name() {
-				return DEFINITION_NAME;
+				return CLUSTER_NAME;
 			}
 
 			@Override
@@ -302,7 +302,7 @@ public class LegacySMValidateTokenTest {
 
 			@Override
 			public String name() {
-				return DEFINITION_NAME;
+				return CLUSTER_NAME;
 			}
 
 			@Override
@@ -424,7 +424,7 @@ public class LegacySMValidateTokenTest {
 
 			@Override
 			public String name() {
-				return DEFINITION_NAME;
+				return CLUSTER_NAME;
 			}
 
 			@Override

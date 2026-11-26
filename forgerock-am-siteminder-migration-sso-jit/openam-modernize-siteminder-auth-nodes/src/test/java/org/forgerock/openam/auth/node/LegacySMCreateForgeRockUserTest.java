@@ -59,7 +59,7 @@ public class LegacySMCreateForgeRockUserTest {
 	private SiteminderService realmService;
 
 	@Mock
-	private Multiple<SiteminderService.Named> definitions;
+	private Multiple<SiteminderService.Named> smclusters;
 
 	@Mock
 	private Realm realm;
@@ -68,7 +68,7 @@ public class LegacySMCreateForgeRockUserTest {
 	private static final int INVALID_CONFIG = 1;
 	private static final int INVALID_AGENT_CONFIG = 2;
 	private static final String LEGACY_COOKIE_NAME = "SMSESSION";
-	private static final String DEFINITION_NAME = "test-definition";
+	private static final String CLUSTER_NAME = "test-definition";
 
 	private final UUID nodeId = UUID.randomUUID();
 
@@ -78,10 +78,10 @@ public class LegacySMCreateForgeRockUserTest {
 	@BeforeMethod
 	public void before() throws SMSException, SSOException {
 		initMocks(this);
-		given(smConfig.siteminderServiceName()).willReturn(DEFINITION_NAME);
+		given(smConfig.siteminderClusterName()).willReturn(CLUSTER_NAME);
 		given(serviceRegistry.getRealmSingleton(SiteminderService.class, realm)).willReturn(Optional.of(realmService));
-		given(realmService.definitions()).willReturn(definitions);
-		given(definitions.get(DEFINITION_NAME))
+		given(realmService.smclusters()).willReturn(smclusters);
+		given(smclusters.get(CLUSTER_NAME))
 				.willReturn((SiteminderService.Named) generateConfigs().get(VALID_CONFIG).orElse(null));
 	}
 
@@ -98,7 +98,7 @@ public class LegacySMCreateForgeRockUserTest {
 
 	@Test
 	public void testInvalidConfigurationAgent4x() throws NodeProcessException, SMSException, SSOException {
-		given(definitions.get(DEFINITION_NAME))
+		given(smclusters.get(CLUSTER_NAME))
 				.willReturn((SiteminderService.Named) generateConfigs().get(INVALID_CONFIG).orElse(null));
 		LegacySMCreateForgeRockUser node = new LegacySMCreateForgeRockUser(smConfig, realm, secrets, serviceRegistry);
 		try {
@@ -113,7 +113,7 @@ public class LegacySMCreateForgeRockUserTest {
 
 	@Test
 	public void testInvalidConfigurationAgent5x() throws NodeProcessException, SMSException, SSOException {
-		given(definitions.get(DEFINITION_NAME))
+		given(smclusters.get(CLUSTER_NAME))
 				.willReturn((SiteminderService.Named) generateConfigs().get(INVALID_AGENT_CONFIG).orElse(null));
 		LegacySMCreateForgeRockUser node = new LegacySMCreateForgeRockUser(smConfig, realm, secrets, serviceRegistry);
 		try {
@@ -180,7 +180,7 @@ public class LegacySMCreateForgeRockUserTest {
 
 			@Override
 			public String name() {
-				return DEFINITION_NAME;
+				return CLUSTER_NAME;
 			}
 
 			@Override
@@ -302,7 +302,7 @@ public class LegacySMCreateForgeRockUserTest {
 
 			@Override
 			public String name() {
-				return DEFINITION_NAME;
+				return CLUSTER_NAME;
 			}
 
 			@Override
@@ -424,7 +424,7 @@ public class LegacySMCreateForgeRockUserTest {
 
 			@Override
 			public String name() {
-				return DEFINITION_NAME;
+				return CLUSTER_NAME;
 			}
 
 			@Override

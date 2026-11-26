@@ -33,9 +33,9 @@ import com.sun.identity.sm.SMSEntry;
 import java.security.AccessController;
 
 /**
- * ChoiceValues provider that lists the names of the named Siteminder service
- * definitions configured in the current realm, for display in the auth nodes'
- * "Siteminder service name" dropdown.
+ * ChoiceValues provider that lists the names of the Siteminder clusters
+ * configured in the current realm, for display in the auth nodes'
+ * "Siteminder cluster" dropdown.
  *
  * The console passes the current realm into {@link #getChoiceValues(Map)} via
  * the {@link Constants#ORGANIZATION_NAME} env param; when absent the root
@@ -44,14 +44,14 @@ import java.security.AccessController;
  */
 public class SiteminderServiceNameChoiceValues extends ChoiceValues {
 
-	/** Choice shown when the realm has no definitions configured. */
-	static final String NO_DEFINITIONS = "No Siteminder definitions configured in this realm";
+	/** Choice shown when the realm has no clusters configured. */
+	static final String NO_CLUSTERS = "No Siteminder clusters configured in this realm";
 
-	/** The service name under which the definitions are stored. */
+	/** The service name under which the clusters are stored. */
 	static final String SERVICE_NAME = "SiteminderService";
 
-	/** The sub-configuration name that holds the named definitions. */
-	static final String DEFINITIONS_SUBCONFIG = "definitions";
+	/** The sub-configuration name that holds the named clusters. */
+	static final String SMCLUSTERS_SUBCONFIG = "smclusters";
 
 	@Override
 	@SuppressWarnings("unchecked")
@@ -70,33 +70,34 @@ public class SiteminderServiceNameChoiceValues extends ChoiceValues {
 	}
 
 	/**
-	 * Reads the names of the SiteminderService sub-configurations in the given
-	 * realm using the classic SMS API. Never throws: on any failure the single
-	 * NO_DEFINITIONS choice is returned so the console dropdown stays usable.
+	 * Reads the names of the SiteminderService cluster sub-configurations in
+	 * the given realm using the classic SMS API. Never throws: on any failure
+	 * the single NO_CLUSTERS choice is returned so the console dropdown stays
+	 * usable.
 	 *
 	 * @param realmDn
 	 *            the realm DN
-	 * @return map of definition name to display value
+	 * @return map of cluster name to display value
 	 */
 	public Map getChoiceValuesForRealm(String realmDn) {
 		Map<String, String> choices = new LinkedHashMap<>();
 		try {
 			SSOToken token = AccessController.doPrivileged(AdminTokenAction.getInstance());
 			OrganizationConfigManager ocm = new OrganizationConfigManager(token, realmDn);
-			// Descend into the definitions container: getSubConfigNames(String)
+			// Descend into the smclusters container: getSubConfigNames(String)
 			// is an LDAP filter on the SAME level, not a path traversal.
 			Set<String> names = ocm.getServiceConfig(SERVICE_NAME)
-					.getSubConfig(DEFINITIONS_SUBCONFIG)
+					.getSubConfig(SMCLUSTERS_SUBCONFIG)
 					.getSubConfigNames();
 			if (names == null || names.isEmpty()) {
-				choices.put(NO_DEFINITIONS, NO_DEFINITIONS);
+				choices.put(NO_CLUSTERS, NO_CLUSTERS);
 			} else {
 				for (String name : names) {
 					choices.put(name, name);
 				}
 			}
 		} catch (SMSException | SSOException e) {
-			choices.put(NO_DEFINITIONS, NO_DEFINITIONS);
+			choices.put(NO_CLUSTERS, NO_CLUSTERS);
 		}
 		return choices;
 	}

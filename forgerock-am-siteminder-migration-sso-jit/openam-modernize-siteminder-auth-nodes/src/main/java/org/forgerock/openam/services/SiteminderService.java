@@ -23,8 +23,8 @@ import org.forgerock.openam.annotations.sm.SubConfig;
 import org.forgerock.openam.sm.annotations.subconfigs.Multiple;
 
 /**
- * The Siteminder Service, holding multiple named Siteminder connection
- * definitions per realm. Each definition encapsulates the Policy Server
+ * The Siteminder Service, holding multiple named Siteminder cluster
+ * configurations per realm. Each cluster encapsulates the Policy Server
  * connection, agent, DMS admin and cookie attributes that were previously
  * configured directly on the realm-level service, allowing more than one
  * Policy Server / web agent pairing (and therefore more than one legacy
@@ -46,26 +46,26 @@ public interface SiteminderService extends ServiceComponentConfig {
 	}
 
 	/**
-	 * The named Siteminder connection definitions. Each definition is a
+	 * The named Siteminder cluster configurations. Each cluster is a
 	 * self-contained set of Policy Server, agent, admin and cookie attributes;
 	 * auth nodes select one of them by name.
 	 *
-	 * @return the named definitions container
+	 * @return the named cluster container
 	 */
-	@SubConfig(descriptionKey = "definitions")
-	Multiple<Named> definitions();
+	@SubConfig(descriptionKey = "smclusters")
+	Multiple<Named> smclusters();
 
 	/**
-	 * A named Siteminder connection definition. The {@code @Id} attribute is the
-	 * instance name that nodes reference in their "Siteminder service name"
+	 * A named Siteminder cluster configuration. The {@code @Id} attribute is the
+	 * instance name that nodes reference in their "Siteminder cluster"
 	 * dropdown.
 	 */
 	interface Named {
 
 		/**
-		 * The name of this definition, referenced by the auth nodes.
+		 * The name of this cluster, referenced by the auth nodes.
 		 *
-		 * @return the definition name
+		 * @return the cluster name
 		 */
 		@Id
 		String name();
