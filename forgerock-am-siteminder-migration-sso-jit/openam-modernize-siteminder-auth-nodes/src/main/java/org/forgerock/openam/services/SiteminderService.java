@@ -36,6 +36,16 @@ import org.forgerock.openam.sm.annotations.subconfigs.Multiple;
 public interface SiteminderService extends ServiceComponentConfig {
 
 	/**
+	 * Whether this Siteminder service is enabled in the realm.
+	 *
+	 * @return true if the service is enabled
+	 */
+	@Attribute(order = 5)
+	default Boolean enabled() {
+		return true;
+	}
+
+	/**
 	 * The named Siteminder connection definitions. Each definition is a
 	 * self-contained set of Policy Server, agent, admin and cookie attributes;
 	 * auth nodes select one of them by name.

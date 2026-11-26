@@ -51,7 +51,7 @@ public class LegacySMPlugin extends AbstractNodeAmPlugin {
 	 */
 	@Override
 	public String getPluginVersion() {
-		return "1.2.0";
+		return "1.3.0";
 	}
 
 	/**
@@ -83,7 +83,7 @@ public class LegacySMPlugin extends AbstractNodeAmPlugin {
 		// regenerated with the corrected resourceName. Later upgrades must keep
 		// the schema so existing realm configuration data survives.
 		if (fromVersion == null || fromVersion.isEmpty() || fromVersion.equals("0.0.0")
-				|| fromVersion.equals("1.1.0")) {
+				|| fromVersion.equals("1.1.0") || fromVersion.equals("1.2.0")) {
 			SSOToken adminToken = AccessController.doPrivileged(AdminTokenAction.getInstance());
 			try {
 				ServiceManager sm = new ServiceManager(adminToken);
