@@ -19,6 +19,7 @@ import static org.forgerock.openam.auth.node.api.SharedStateConstants.OBJECT_ATT
 import static org.forgerock.openam.auth.node.api.SharedStateConstants.USERNAME;
 
 import java.util.Map;
+import java.util.Optional;
 import java.util.Vector;
 
 import javax.inject.Inject;
@@ -36,6 +37,7 @@ import org.forgerock.openam.modernize.utils.LegacySMVObjectAttributesHandler;
 import org.forgerock.openam.secrets.Secrets;
 import org.forgerock.openam.secrets.SecretsProviderFacade;
 import org.forgerock.openam.services.SiteminderService;
+import org.forgerock.openam.services.SiteminderServiceNameChoiceValues;
 import org.forgerock.openam.sm.AnnotatedServiceRegistry;
 import org.forgerock.secrets.NoSuchSecretException;
 import org.forgerock.secrets.Purpose;
@@ -82,7 +84,7 @@ public class LegacySMCreateForgeRockUser extends AbstractLegacyCreateForgeRockUs
 	private String webAgentSecret;
 	private String smAdminPassword;
 	LegacySMVObjectAttributesHandler legacySMVObjectAttributesHandler;
-	SiteminderService siteminderService;
+	SiteminderService.Named siteminderService;
 
 	/**
 	 * Node configuration
@@ -97,6 +99,14 @@ public class LegacySMCreateForgeRockUser extends AbstractLegacyCreateForgeRockUs
 		 */
 		@Attribute(order = 250, validators = { RequiredValueValidator.class })
 		Map<String, String> migrationAttributesMap();
+
+		/**
+		 * The name of the Siteminder service definition to use for this node.
+		 *
+		 * @return the selected Siteminder service definition name
+		 */
+		@Attribute(order = 260, choiceValuesClass = SiteminderServiceNameChoiceValues.class)
+		String siteminderServiceName();
 
 	}
 
@@ -116,9 +126,23 @@ public class LegacySMCreateForgeRockUser extends AbstractLegacyCreateForgeRockUs
 		this.legacySMVObjectAttributesHandler = LegacySMVObjectAttributesHandler.getInstance();
 		SecretsProviderFacade secretsProvider = secrets.getRealmSecrets(realm);
 		try {
-			siteminderService = serviceRegistry.getRealmSingleton(SiteminderService.class, realm).get();
+			siteminderService = serviceRegistry.getRealmSingleton(SiteminderService.class, realm)
+					.flatMap(service -> {
+						try {
+							return Optional.ofNullable(service.definitions().get(config.siteminderServiceName()));
+						} catch (SSOException | SMSException e) {
+							logger.error("LegacySMCreateForgeRockUser::constructor > Failed to read Siteminder definition: ",
+									e);
+							return Optional.<SiteminderService.Named>empty();
+						}
+					})
+					.orElseThrow(() -> new NodeProcessException(
+							"LegacySMCreateForgeRockUser::LegacySMCreateForgeRockUser > Siteminder service definition '"
+									+ config.siteminderServiceName() + "' not found in realm"));
 		} catch (SSOException | SMSException e) {
 			logger.error("LegacySMCreateForgeRockUser::constructor > SSOException | SMSException: ", e);
+			throw new NodeProcessException(
+					"LegacySMCreateForgeRockUser::LegacySMCreateForgeRockUser > Failed to read Siteminder service config");
 		}
 		if (secretsProvider != null) {
 			try {

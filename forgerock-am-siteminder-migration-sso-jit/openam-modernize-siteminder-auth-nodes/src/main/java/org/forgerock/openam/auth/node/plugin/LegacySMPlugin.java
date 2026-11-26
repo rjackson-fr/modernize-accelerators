@@ -17,6 +17,7 @@ package org.forgerock.openam.auth.node.plugin;
 
 import static java.util.Arrays.asList;
 
+import java.security.AccessController;
 import java.util.Map;
 
 import org.forgerock.openam.auth.node.AddAttributesToObjectAttributesNode;
@@ -26,9 +27,15 @@ import org.forgerock.openam.auth.node.LegacySMValidateToken;
 import org.forgerock.openam.auth.node.api.AbstractNodeAmPlugin;
 import org.forgerock.openam.auth.node.api.Node;
 import org.forgerock.openam.plugins.PluginException;
+import org.forgerock.openam.plugins.PluginTools;
 import org.forgerock.openam.services.SiteminderService;
 
 import com.google.common.collect.ImmutableMap;
+import com.iplanet.sso.SSOException;
+import com.iplanet.sso.SSOToken;
+import com.sun.identity.security.AdminTokenAction;
+import com.sun.identity.sm.ServiceManager;
+import com.sun.identity.sm.SMSException;
 
 /**
  * Plugin that defines the list of nodes that will be installed installed.
@@ -70,20 +77,22 @@ public class LegacySMPlugin extends AbstractNodeAmPlugin {
 	 */
 	@Override
 	public void upgrade(String fromVersion) throws PluginException {
-		// Services
-		// SSOToken adminToken =
-		// AccessController.doPrivileged(AdminTokenAction.getInstance());
-//		if (fromVersion.equals(PluginTools.DEVELOPMENT_VERSION)) {
-//			ServiceManager sm = null;
-//			try {
-//				sm = new ServiceManager(adminToken);
-//				if (sm.getServiceNames().contains("SiteminderService")) {
-//					sm.removeService("SiteminderService", "1.0");
-//				}
-//			} catch (SSOException | SMSException e) {
-//				e.printStackTrace();
-//			}
-//		}
+		// Services. CM-325 moved all SiteminderService attributes into named
+		// sub-configuration definitions; the previous flat realm-level
+		// configuration is intentionally not carried over (clean break).
+		// In development installs, remove the old schema so that it is
+		// regenerated from the updated annotated service definition.
+		SSOToken adminToken = AccessController.doPrivileged(AdminTokenAction.getInstance());
+		try {
+			ServiceManager sm = new ServiceManager(adminToken);
+			if (fromVersion.equals(PluginTools.DEVELOPMENT_VERSION)
+					&& sm.getServiceNames().contains("SiteminderService")) {
+				sm.removeService("SiteminderService", "1.0");
+			}
+		} catch (SSOException | SMSException e) {
+			throw new PluginException("LegacySMPlugin::upgrade > Failed to remove previous SiteminderService schema",
+					e);
+		}
 
 		pluginTools.installService(SiteminderService.class);
 

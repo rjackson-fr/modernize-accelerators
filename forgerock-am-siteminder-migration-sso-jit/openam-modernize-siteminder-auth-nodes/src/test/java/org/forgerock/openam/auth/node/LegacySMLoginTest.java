@@ -37,6 +37,7 @@ import org.forgerock.openam.core.realms.Realm;
 import org.forgerock.openam.secrets.Secrets;
 import org.forgerock.openam.services.SiteminderService;
 import org.forgerock.openam.sm.AnnotatedServiceRegistry;
+import org.forgerock.openam.sm.annotations.subconfigs.Multiple;
 import org.mockito.Mock;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
@@ -68,12 +69,19 @@ public class LegacySMLoginTest {
 	@Mock
 	InitDef initDef;
 
+	@Mock
+	SiteminderService realmService;
+
+	@Mock
+	Multiple<SiteminderService.Named> definitions;
+
 	private static final int VALID_CONFIG = 0;
 	private static final int INVALID_CONFIG = 1;
 	private static final int INVALID_AGENT_CONFIG = 2;
 	private static final String FALSE_OUTCOME = "false";
 	private static final String TRUE_OUTCOME = "true";
 	private static final String LEGACY_COOKIE_NAME = "SMSESSION";
+	private static final String DEFINITION_NAME = "test-definition";
 
 	private final UUID nodeId = UUID.randomUUID();
 
@@ -86,8 +94,11 @@ public class LegacySMLoginTest {
 		initMocks(this);
 		when(secrets.getRealmSecrets(realm)).thenReturn(null);
 		when(agentAPI.init(initDef)).thenReturn(AgentAPI.SUCCESS);
-		given(serviceRegistry.getRealmSingleton(SiteminderService.class, realm))
-				.willReturn(generateConfigs().get(VALID_CONFIG));
+		when(smConfig.siteminderServiceName()).thenReturn(DEFINITION_NAME);
+		given(serviceRegistry.getRealmSingleton(SiteminderService.class, realm)).willReturn(Optional.of(realmService));
+		given(realmService.definitions()).willReturn(definitions);
+		given(definitions.get(DEFINITION_NAME))
+				.willReturn((SiteminderService.Named) generateConfigs().get(VALID_CONFIG).orElse(null));
 	}
 
 	/**
@@ -109,8 +120,8 @@ public class LegacySMLoginTest {
 
 	@Test
 	public void testInvalidConfigurationAgent4x() throws NodeProcessException, SMSException, SSOException {
-		given(serviceRegistry.getRealmSingleton(SiteminderService.class, realm))
-				.willReturn(generateConfigs().get(INVALID_CONFIG));
+		given(definitions.get(DEFINITION_NAME))
+				.willReturn((SiteminderService.Named) generateConfigs().get(INVALID_CONFIG).orElse(null));
 		LegacySMLogin node = new LegacySMLogin(smConfig, nodeId, realm, secrets, serviceRegistry);
 		try {
 			node.process(getValidContext());
@@ -123,8 +134,8 @@ public class LegacySMLoginTest {
 
 	@Test
 	public void testInvalidConfigurationAgent5x() throws NodeProcessException, SMSException, SSOException {
-		given(serviceRegistry.getRealmSingleton(SiteminderService.class, realm))
-				.willReturn(generateConfigs().get(INVALID_AGENT_CONFIG));
+		given(definitions.get(DEFINITION_NAME))
+				.willReturn((SiteminderService.Named) generateConfigs().get(INVALID_AGENT_CONFIG).orElse(null));
 		LegacySMLogin node = new LegacySMLogin(smConfig, nodeId, realm, secrets, serviceRegistry);
 		try {
 			node.process(getValidContext());
@@ -135,8 +146,8 @@ public class LegacySMLoginTest {
 
 	}
 
-	private List<Optional<SiteminderService>> generateConfigs() {
-		SiteminderService validConfigService = new SiteminderService() {
+	private List<Optional<SiteminderService.Named>> generateConfigs() {
+		SiteminderService.Named validConfigService = new SiteminderService.Named() {
 			@Override
 			public String policyServerIP() {
 				return "96.67.149.166";
@@ -188,6 +199,11 @@ public class LegacySMLoginTest {
 			}
 
 			@Override
+		public String name() {
+			return DEFINITION_NAME;
+		}
+
+		@Override
 			public Boolean is4xAgent() {
 				return true;
 			}
@@ -253,7 +269,7 @@ public class LegacySMLoginTest {
 			}
 		};
 
-		SiteminderService wrongHostConfigService = new SiteminderService() {
+		SiteminderService.Named wrongHostConfigService = new SiteminderService.Named() {
 			@Override
 			public String policyServerIP() {
 				return "10.10.10.10";
@@ -305,6 +321,11 @@ public class LegacySMLoginTest {
 			}
 
 			@Override
+		public String name() {
+			return DEFINITION_NAME;
+		}
+
+		@Override
 			public Boolean is4xAgent() {
 				return true;
 			}
@@ -370,7 +391,7 @@ public class LegacySMLoginTest {
 			}
 		};
 
-		SiteminderService invalidAgentService = new SiteminderService() {
+		SiteminderService.Named invalidAgentService = new SiteminderService.Named() {
 			@Override
 			public String policyServerIP() {
 				return "96.67.149.166";
@@ -422,6 +443,11 @@ public class LegacySMLoginTest {
 			}
 
 			@Override
+		public String name() {
+			return DEFINITION_NAME;
+		}
+
+		@Override
 			public Boolean is4xAgent() {
 				return false;
 			}

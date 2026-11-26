@@ -34,6 +34,7 @@ import org.forgerock.openam.core.realms.Realm;
 import org.forgerock.openam.secrets.Secrets;
 import org.forgerock.openam.services.SiteminderService;
 import org.forgerock.openam.sm.AnnotatedServiceRegistry;
+import org.forgerock.openam.sm.annotations.subconfigs.Multiple;
 import org.mockito.Mock;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
@@ -54,6 +55,12 @@ public class LegacySMValidateTokenTest {
 	AnnotatedServiceRegistry serviceRegistry;
 
 	@Mock
+	SiteminderService realmService;
+
+	@Mock
+	Multiple<SiteminderService.Named> definitions;
+
+	@Mock
 	Realm realm;
 
 	private static final int VALID_CONFIG = 0;
@@ -61,19 +68,23 @@ public class LegacySMValidateTokenTest {
 	private static final int INVALID_AGENT_CONFIG = 2;
 	private static final String FALSE_OUTCOME = "false";
 	private static final String LEGACY_COOKIE_NAME = "SMSESSION";
+	private static final String DEFINITION_NAME = "test-definition";
 	private final JsonValue sharedState = JsonValue.json(ImmutableMap.of(USERNAME, "kp-test", REALM, "/"));
 
 	@BeforeMethod
 	private void setup() throws SMSException, SSOException {
 		initMocks(this);
-		given(serviceRegistry.getRealmSingleton(SiteminderService.class, realm))
-				.willReturn(generateConfigs().get(VALID_CONFIG));
+		given(smConfig.siteminderServiceName()).willReturn(DEFINITION_NAME);
+		given(serviceRegistry.getRealmSingleton(SiteminderService.class, realm)).willReturn(Optional.of(realmService));
+		given(realmService.definitions()).willReturn(definitions);
+		given(definitions.get(DEFINITION_NAME))
+				.willReturn((SiteminderService.Named) generateConfigs().get(VALID_CONFIG).orElse(null));
 	}
 
 	@Test
 	public void testInvalidConfigurationAgent4x() throws NodeProcessException, SMSException, SSOException {
-		given(serviceRegistry.getRealmSingleton(SiteminderService.class, realm))
-				.willReturn(generateConfigs().get(INVALID_CONFIG));
+		given(definitions.get(DEFINITION_NAME))
+				.willReturn((SiteminderService.Named) generateConfigs().get(INVALID_CONFIG).orElse(null));
 		LegacySMValidateToken node = new LegacySMValidateToken(smConfig, realm, secrets, serviceRegistry);
 		try {
 			node.process(getContextWithCookies());
@@ -86,8 +97,8 @@ public class LegacySMValidateTokenTest {
 
 	@Test
 	public void testInvalidConfigurationAgent5x() throws NodeProcessException, SMSException, SSOException {
-		given(serviceRegistry.getRealmSingleton(SiteminderService.class, realm))
-				.willReturn(generateConfigs().get(INVALID_AGENT_CONFIG));
+		given(definitions.get(DEFINITION_NAME))
+				.willReturn((SiteminderService.Named) generateConfigs().get(INVALID_AGENT_CONFIG).orElse(null));
 		LegacySMValidateToken node = new LegacySMValidateToken(smConfig, realm, secrets, serviceRegistry);
 		try {
 			node.process(getContextWithCookies());
@@ -115,8 +126,8 @@ public class LegacySMValidateTokenTest {
 
 	}
 
-	private List<Optional<SiteminderService>> generateConfigs() {
-		SiteminderService validConfigService = new SiteminderService() {
+	private List<Optional<SiteminderService.Named>> generateConfigs() {
+		SiteminderService.Named validConfigService = new SiteminderService.Named() {
 			@Override
 			public String policyServerIP() {
 				return "96.67.149.166";
@@ -165,6 +176,11 @@ public class LegacySMValidateTokenTest {
 			@Override
 			public String webAgentPasswordSecretId() {
 				return "iisagentsecretid";
+			}
+
+			@Override
+			public String name() {
+				return DEFINITION_NAME;
 			}
 
 			@Override
@@ -233,7 +249,7 @@ public class LegacySMValidateTokenTest {
 			}
 		};
 
-		SiteminderService wrongHostConfigService = new SiteminderService() {
+		SiteminderService.Named wrongHostConfigService = new SiteminderService.Named() {
 			@Override
 			public String policyServerIP() {
 				return "10.10.10.10";
@@ -282,6 +298,11 @@ public class LegacySMValidateTokenTest {
 			@Override
 			public String webAgentPasswordSecretId() {
 				return "Passw0rdFake";
+			}
+
+			@Override
+			public String name() {
+				return DEFINITION_NAME;
 			}
 
 			@Override
@@ -350,7 +371,7 @@ public class LegacySMValidateTokenTest {
 			}
 		};
 
-		SiteminderService invalidAgentService = new SiteminderService() {
+		SiteminderService.Named invalidAgentService = new SiteminderService.Named() {
 			@Override
 			public String policyServerIP() {
 				return "96.67.149.166";
@@ -399,6 +420,11 @@ public class LegacySMValidateTokenTest {
 			@Override
 			public String webAgentPasswordSecretId() {
 				return "iisagentsecretid";
+			}
+
+			@Override
+			public String name() {
+				return DEFINITION_NAME;
 			}
 
 			@Override

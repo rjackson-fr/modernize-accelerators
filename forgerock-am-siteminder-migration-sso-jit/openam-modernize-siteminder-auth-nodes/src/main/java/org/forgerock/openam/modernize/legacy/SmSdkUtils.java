@@ -53,7 +53,7 @@ public final class SmSdkUtils {
 	 *                          configurations for the authentication connection
 	 * @return {@link ServerDef}
 	 */
-	public static ServerDef createServerDefinition(SiteminderService siteminderService) {
+	public static ServerDef createServerDefinition(SiteminderService.Named siteminderService) {
 		ServerDef serverDef = new ServerDef();
 		serverDef.serverIpAddress = siteminderService.policyServerIP();
 		serverDef.connectionMin = siteminderService.connectionMin();
@@ -88,7 +88,7 @@ public final class SmSdkUtils {
 	 * @param webAgentSecret agent secret in string format
 	 * @return the AgentAPI initialized instance or null if initialization failed
 	 */
-	public static AgentAPI initConnectionAgent(SiteminderService siteminderService, String webAgentSecret) {
+	public static AgentAPI initConnectionAgent(SiteminderService.Named siteminderService, String webAgentSecret) {
 		// Initialize AgentAPI
 		AgentAPI agentAPI = new AgentAPI();
 		ServerDef serverDefinition;
@@ -263,7 +263,7 @@ public final class SmSdkUtils {
 	 * @return true if all required parameters for the given agent type are
 	 *         configured, false otherwise
 	 */
-	public static boolean isNodeConfigurationValid(SiteminderService siteminderService) {
+	public static boolean isNodeConfigurationValid(SiteminderService.Named siteminderService) {
 		if (Boolean.TRUE.equals(siteminderService.is4xAgent())) {
 			logger.info(
 					"SmSdkUtils::isNodeConfigurationValid() > Found valid configuration for Siteminder web agent 4.x");

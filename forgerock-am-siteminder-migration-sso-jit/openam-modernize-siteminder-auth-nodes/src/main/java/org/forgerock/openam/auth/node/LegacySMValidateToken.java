@@ -20,9 +20,11 @@ import static org.forgerock.openam.modernize.utils.NodeConstants.LEGACY_COOKIE_S
 
 import java.util.Enumeration;
 import java.util.Map;
+import java.util.Optional;
 
 import javax.inject.Inject;
 
+import org.forgerock.openam.annotations.sm.Attribute;
 import org.forgerock.openam.auth.node.api.Action;
 import org.forgerock.openam.auth.node.api.Node;
 import org.forgerock.openam.auth.node.api.NodeProcessException;
@@ -33,6 +35,7 @@ import org.forgerock.openam.modernize.legacy.SmSdkUtils;
 import org.forgerock.openam.secrets.Secrets;
 import org.forgerock.openam.secrets.SecretsProviderFacade;
 import org.forgerock.openam.services.SiteminderService;
+import org.forgerock.openam.services.SiteminderServiceNameChoiceValues;
 import org.forgerock.openam.sm.AnnotatedServiceRegistry;
 import org.forgerock.secrets.NoSuchSecretException;
 import org.forgerock.secrets.Purpose;
@@ -61,13 +64,20 @@ public class LegacySMValidateToken extends AbstractValidateTokenNode {
 	private static final Logger LOGGER = LoggerFactory.getLogger(LegacySMValidateToken.class);
 	private final LegacyFRConfig config;
 	private String webAgentSecret;
-	SiteminderService siteminderService;
+	SiteminderService.Named siteminderService;
 
 	/**
 	 * The node configuration
 	 */
 	public interface LegacyFRConfig extends AbstractValidateTokenNode.Config {
 
+		/**
+		 * The name of the Siteminder service definition to use for this node.
+		 *
+		 * @return the selected Siteminder service definition name
+		 */
+		@Attribute(order = 100, choiceValuesClass = SiteminderServiceNameChoiceValues.class)
+		String siteminderServiceName();
 	}
 
 	/**
@@ -81,9 +91,23 @@ public class LegacySMValidateToken extends AbstractValidateTokenNode {
 			AnnotatedServiceRegistry serviceRegistry) throws NodeProcessException {
 		this.config = config;
 		try {
-			siteminderService = serviceRegistry.getRealmSingleton(SiteminderService.class, realm).get();
+			siteminderService = serviceRegistry.getRealmSingleton(SiteminderService.class, realm)
+					.flatMap(service -> {
+						try {
+							return Optional.ofNullable(service.definitions().get(config.siteminderServiceName()));
+						} catch (SSOException | SMSException e) {
+							LOGGER.error("LegacySMValidateToken::constructor > Failed to read Siteminder definition: ",
+									e);
+							return Optional.<SiteminderService.Named>empty();
+						}
+					})
+					.orElseThrow(() -> new NodeProcessException(
+							"LegacySMValidateToken::LegacySMValidateToken > Siteminder service definition '"
+									+ config.siteminderServiceName() + "' not found in realm"));
 		} catch (SSOException | SMSException e) {
-			LOGGER.error("LegacySMLogin::constructor > SSOException | SMSException: ", e);
+			LOGGER.error("LegacySMValidateToken::constructor > SSOException | SMSException: ", e);
+			throw new NodeProcessException(
+					"LegacySMValidateToken::LegacySMValidateToken > Failed to read Siteminder service config");
 		}
 		SecretsProviderFacade secretsProvider = secrets.getRealmSecrets(realm);
 		if (secretsProvider != null) {

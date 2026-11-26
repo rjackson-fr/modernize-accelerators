@@ -35,6 +35,7 @@ import org.forgerock.openam.core.realms.Realm;
 import org.forgerock.openam.secrets.Secrets;
 import org.forgerock.openam.services.SiteminderService;
 import org.forgerock.openam.sm.AnnotatedServiceRegistry;
+import org.forgerock.openam.sm.annotations.subconfigs.Multiple;
 import org.mockito.Mock;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
@@ -55,12 +56,19 @@ public class LegacySMCreateForgeRockUserTest {
 	private AnnotatedServiceRegistry serviceRegistry;
 
 	@Mock
+	private SiteminderService realmService;
+
+	@Mock
+	private Multiple<SiteminderService.Named> definitions;
+
+	@Mock
 	private Realm realm;
 
 	private static final int VALID_CONFIG = 0;
 	private static final int INVALID_CONFIG = 1;
 	private static final int INVALID_AGENT_CONFIG = 2;
 	private static final String LEGACY_COOKIE_NAME = "SMSESSION";
+	private static final String DEFINITION_NAME = "test-definition";
 
 	private final UUID nodeId = UUID.randomUUID();
 
@@ -70,8 +78,11 @@ public class LegacySMCreateForgeRockUserTest {
 	@BeforeMethod
 	public void before() throws SMSException, SSOException {
 		initMocks(this);
-		given(serviceRegistry.getRealmSingleton(SiteminderService.class, realm))
-				.willReturn(generateConfigs().get(VALID_CONFIG));
+		given(smConfig.siteminderServiceName()).willReturn(DEFINITION_NAME);
+		given(serviceRegistry.getRealmSingleton(SiteminderService.class, realm)).willReturn(Optional.of(realmService));
+		given(realmService.definitions()).willReturn(definitions);
+		given(definitions.get(DEFINITION_NAME))
+				.willReturn((SiteminderService.Named) generateConfigs().get(VALID_CONFIG).orElse(null));
 	}
 
 	@Test
@@ -87,8 +98,8 @@ public class LegacySMCreateForgeRockUserTest {
 
 	@Test
 	public void testInvalidConfigurationAgent4x() throws NodeProcessException, SMSException, SSOException {
-		given(serviceRegistry.getRealmSingleton(SiteminderService.class, realm))
-				.willReturn(generateConfigs().get(INVALID_CONFIG));
+		given(definitions.get(DEFINITION_NAME))
+				.willReturn((SiteminderService.Named) generateConfigs().get(INVALID_CONFIG).orElse(null));
 		LegacySMCreateForgeRockUser node = new LegacySMCreateForgeRockUser(smConfig, realm, secrets, serviceRegistry);
 		try {
 			node.process(getValidContext());
@@ -102,8 +113,8 @@ public class LegacySMCreateForgeRockUserTest {
 
 	@Test
 	public void testInvalidConfigurationAgent5x() throws NodeProcessException, SMSException, SSOException {
-		given(serviceRegistry.getRealmSingleton(SiteminderService.class, realm))
-				.willReturn(generateConfigs().get(INVALID_AGENT_CONFIG));
+		given(definitions.get(DEFINITION_NAME))
+				.willReturn((SiteminderService.Named) generateConfigs().get(INVALID_AGENT_CONFIG).orElse(null));
 		LegacySMCreateForgeRockUser node = new LegacySMCreateForgeRockUser(smConfig, realm, secrets, serviceRegistry);
 		try {
 			node.process(getValidContext());
@@ -115,8 +126,8 @@ public class LegacySMCreateForgeRockUserTest {
 
 	}
 
-	private List<Optional<SiteminderService>> generateConfigs() {
-		SiteminderService validConfigService = new SiteminderService() {
+	private List<Optional<SiteminderService.Named>> generateConfigs() {
+		SiteminderService.Named validConfigService = new SiteminderService.Named() {
 			@Override
 			public String policyServerIP() {
 				return "96.67.149.166";
@@ -165,6 +176,11 @@ public class LegacySMCreateForgeRockUserTest {
 			@Override
 			public String webAgentPasswordSecretId() {
 				return "iisagentsecretid";
+			}
+
+			@Override
+			public String name() {
+				return DEFINITION_NAME;
 			}
 
 			@Override
@@ -233,7 +249,7 @@ public class LegacySMCreateForgeRockUserTest {
 			}
 		};
 
-		SiteminderService wrongHostConfigService = new SiteminderService() {
+		SiteminderService.Named wrongHostConfigService = new SiteminderService.Named() {
 			@Override
 			public String policyServerIP() {
 				return "10.10.10.10";
@@ -282,6 +298,11 @@ public class LegacySMCreateForgeRockUserTest {
 			@Override
 			public String webAgentPasswordSecretId() {
 				return "Passw0rdFake";
+			}
+
+			@Override
+			public String name() {
+				return DEFINITION_NAME;
 			}
 
 			@Override
@@ -350,7 +371,7 @@ public class LegacySMCreateForgeRockUserTest {
 			}
 		};
 
-		SiteminderService invalidAgentService = new SiteminderService() {
+		SiteminderService.Named invalidAgentService = new SiteminderService.Named() {
 			@Override
 			public String policyServerIP() {
 				return "96.67.149.166";
@@ -399,6 +420,11 @@ public class LegacySMCreateForgeRockUserTest {
 			@Override
 			public String webAgentPasswordSecretId() {
 				return "iisagentsecretid";
+			}
+
+			@Override
+			public String name() {
+				return DEFINITION_NAME;
 			}
 
 			@Override
