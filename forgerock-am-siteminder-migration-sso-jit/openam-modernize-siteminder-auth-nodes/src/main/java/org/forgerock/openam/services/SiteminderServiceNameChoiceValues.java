@@ -46,8 +46,11 @@ public class SiteminderServiceNameChoiceValues extends ChoiceValues {
 	/** Choice shown when the realm has no definitions configured. */
 	static final String NO_DEFINITIONS = "No Siteminder definitions configured in this realm";
 
-	/** The service name under which the sub-configs are stored. */
+	/** The service name under which the definitions are stored. */
 	static final String SERVICE_NAME = "SiteminderService";
+
+	/** The sub-configuration name that holds the named definitions. */
+	static final String DEFINITIONS_SUBCONFIG = "definitions";
 
 	@Override
 	@SuppressWarnings("unchecked")
@@ -79,7 +82,8 @@ public class SiteminderServiceNameChoiceValues extends ChoiceValues {
 		try {
 			SSOToken token = AccessController.doPrivileged(AdminTokenAction.getInstance());
 			OrganizationConfigManager ocm = new OrganizationConfigManager(token, realmDn);
-			Set<String> names = ocm.getServiceConfig(SERVICE_NAME).getSubConfigNames();
+			Set<String> names = ocm.getServiceConfig(SERVICE_NAME)
+					.getSubConfigNames(DEFINITIONS_SUBCONFIG);
 			if (names == null || names.isEmpty()) {
 				choices.put(NO_DEFINITIONS, NO_DEFINITIONS);
 			} else {

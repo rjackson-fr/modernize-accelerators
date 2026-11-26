@@ -32,7 +32,7 @@ import org.forgerock.openam.sm.annotations.subconfigs.Multiple;
  *
  * @see <a href="https://pingidentity.atlassian.net/browse/CM-325">CM-325</a>
  */
-@Config(scope = Config.Scope.REALM, name = "SiteminderService")
+@Config(scope = Config.Scope.REALM, name = "SiteminderService", resourceName = "siteminderService")
 public interface SiteminderService extends ServiceComponentConfig {
 
 	/**
