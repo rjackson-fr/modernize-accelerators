@@ -15,6 +15,8 @@
  ***************************************************************************/
 package org.forgerock.openam.services;
 
+import java.util.Set;
+
 import org.forgerock.am.config.ServiceComponentConfig;
 import org.forgerock.openam.annotations.sm.Attribute;
 import org.forgerock.openam.annotations.sm.Config;
@@ -71,12 +73,35 @@ public interface SiteminderService extends ServiceComponentConfig {
 		String name();
 
 		/**
-		 * Siteminder Policy Server IP address.
+		 * The primary Policy Server IP addresses of this cluster, used for load
+		 * balancing. The first entry is used as the single primary server when
+		 * failover mode is active. At least one address is required.
 		 *
-		 * @return the configured policyServerIP
+		 * @return the configured primary policy server IP addresses
 		 */
 		@Attribute(order = 10)
-		String policyServerIP();
+		Set<String> policyServerIPs();
+
+		/**
+		 * The failover Policy Server IP addresses of this cluster, contacted in
+		 * order when all primary servers become unavailable. May be empty.
+		 *
+		 * @return the configured failover policy server IP addresses
+		 */
+		@Attribute(order = 15)
+		Set<String> failoverServerIPs();
+
+		/**
+		 * The number of consecutive policy server failures after which the agent
+		 * fails over from the primary servers to the failover servers. Only
+		 * meaningful when at least one failover server is configured.
+		 *
+		 * @return the configured failover threshold
+		 */
+		@Attribute(order = 16)
+		default Integer failoverThreshold() {
+			return 1;
+		}
 
 		/**
 		 * Siteminder Policy Server Accounting server port (0 for none). Mandatory if

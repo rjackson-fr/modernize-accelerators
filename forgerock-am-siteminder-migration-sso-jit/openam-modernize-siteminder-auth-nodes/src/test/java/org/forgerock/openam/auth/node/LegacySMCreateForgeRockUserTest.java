@@ -25,6 +25,7 @@ import static org.mockito.MockitoAnnotations.initMocks;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import org.forgerock.json.JsonValue;
@@ -129,8 +130,18 @@ public class LegacySMCreateForgeRockUserTest {
 	private List<Optional<SiteminderService.Named>> generateConfigs() {
 		SiteminderService.Named validConfigService = new SiteminderService.Named() {
 			@Override
-			public String policyServerIP() {
-				return "96.67.149.166";
+			public Set<String> policyServerIPs() {
+				return Set.of("96.67.149.166");
+			}
+
+			@Override
+			public Set<String> failoverServerIPs() {
+				return Set.of();
+			}
+
+			@Override
+			public Integer failoverThreshold() {
+				return 1;
 			}
 
 			@Override
@@ -251,8 +262,18 @@ public class LegacySMCreateForgeRockUserTest {
 
 		SiteminderService.Named wrongHostConfigService = new SiteminderService.Named() {
 			@Override
-			public String policyServerIP() {
-				return "10.10.10.10";
+			public Set<String> policyServerIPs() {
+				return Set.of("10.10.10.10");
+			}
+
+			@Override
+			public Set<String> failoverServerIPs() {
+				return Set.of();
+			}
+
+			@Override
+			public Integer failoverThreshold() {
+				return 1;
 			}
 
 			@Override
@@ -373,8 +394,18 @@ public class LegacySMCreateForgeRockUserTest {
 
 		SiteminderService.Named invalidAgentService = new SiteminderService.Named() {
 			@Override
-			public String policyServerIP() {
-				return "96.67.149.166";
+			public Set<String> policyServerIPs() {
+				return Set.of("96.67.149.166");
+			}
+
+			@Override
+			public Set<String> failoverServerIPs() {
+				return Set.of();
+			}
+
+			@Override
+			public Integer failoverThreshold() {
+				return 1;
 			}
 
 			@Override

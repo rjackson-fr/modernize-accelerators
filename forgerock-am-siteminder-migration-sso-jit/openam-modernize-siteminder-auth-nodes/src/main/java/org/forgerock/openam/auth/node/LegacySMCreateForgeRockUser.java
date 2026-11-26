@@ -66,7 +66,6 @@ import com.sun.identity.sm.SMSException;
 
 import netegrity.siteminder.javaagent.AgentAPI;
 import netegrity.siteminder.javaagent.InitDef;
-import netegrity.siteminder.javaagent.ServerDef;
 
 /**
  * <p>
@@ -243,16 +242,14 @@ public class LegacySMCreateForgeRockUser extends AbstractLegacyCreateForgeRockUs
 	private Map<String, String> getUserAttributes(String userName) throws SmApiException {
 		// Initialize AgentAPI
 		AgentAPI agentapi = new AgentAPI();
-		ServerDef serverDefinition;
 		InitDef initDefinition = new InitDef();
 
 		// Create SM server and init definitions
 		if (siteminderService.is4xAgent()) {
 			logger.info(
 					"LegacySMCreateForgeRockUser::getUserAttributes > Configuring AgentAPI for using a 4.x web agent.");
-			serverDefinition = SmSdkUtils.createServerDefinition(siteminderService);
-			initDefinition = SmSdkUtils.createInitDefinition(siteminderService.webAgentName(), webAgentSecret, false,
-					serverDefinition);
+			initDefinition = SmSdkUtils.createInitDefinition(siteminderService, siteminderService.webAgentName(),
+					webAgentSecret);
 		} else {
 			logger.info(
 					"LegacySMCreateForgeRockUser::getUserAttributes > Configuring AgentAPI for using a > 4.x web agent.");

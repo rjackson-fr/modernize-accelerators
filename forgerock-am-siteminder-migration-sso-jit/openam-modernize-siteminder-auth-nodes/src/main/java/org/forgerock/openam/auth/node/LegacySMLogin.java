@@ -184,7 +184,7 @@ public class LegacySMLogin extends AbstractLegacyLoginNode {
 				siteminderService.protectedResource(), siteminderService.protectedResourceAction());
 
 		RealmDef realmdef = new RealmDef();
-		retCode = agentAPI.isProtected(siteminderService.policyServerIP(), resCtxDef, realmdef);
+		retCode = agentAPI.isProtected(SmSdkUtils.primaryServerIp(siteminderService), resCtxDef, realmdef);
 		LOGGER.info("LegacySMLogin::process > AgentAPI return code for isProtected(): {}", retCode);
 
 		// Use the user credentials to authenticate on the protected resource
@@ -192,7 +192,8 @@ public class LegacySMLogin extends AbstractLegacyLoginNode {
 		SessionDef sessionDef = new SessionDef();
 		AttributeList attrList = new AttributeList();
 
-		retCode = agentAPI.login(siteminderService.policyServerIP(), resCtxDef, realmdef, userCredentials, sessionDef,
+		retCode = agentAPI.login(SmSdkUtils.primaryServerIp(siteminderService), resCtxDef, realmdef, userCredentials,
+				sessionDef,
 				attrList);
 		if (retCode != AgentAPI.YES) {
 			LOGGER.error("LegacySMLogin::process > AgentAPI login failed with return code: {}", retCode);

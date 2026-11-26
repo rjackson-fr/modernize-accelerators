@@ -47,15 +47,18 @@ public final class SmSdkUtils {
 	}
 
 	/**
-	 * Creates the Siteminder {@link ServerDef}
+	 * Creates the Siteminder {@link ServerDef} for a single policy server
 	 *
 	 * @param siteminderService the Siteminder service containing all the
 	 *                          configurations for the authentication connection
+	 * @param serverIpAddress   the policy server IP address
+	 * @param clusterSeq        the sequence number of the server within the cluster
 	 * @return {@link ServerDef}
 	 */
-	public static ServerDef createServerDefinition(SiteminderService.Named siteminderService) {
+	public static ServerDef createServerDefinition(SiteminderService.Named siteminderService, String serverIpAddress,
+			int clusterSeq) {
 		ServerDef serverDef = new ServerDef();
-		serverDef.serverIpAddress = siteminderService.policyServerIP();
+		serverDef.serverIpAddress = serverIpAddress;
 		serverDef.connectionMin = siteminderService.connectionMin();
 		serverDef.connectionMax = siteminderService.connectionMax();
 		serverDef.connectionStep = siteminderService.connectionStep();
@@ -63,22 +66,39 @@ public final class SmSdkUtils {
 		serverDef.authenticationPort = siteminderService.authenticationPort();
 		serverDef.authorizationPort = siteminderService.authorizationPort();
 		serverDef.accountingPort = siteminderService.accountingPort();
+		serverDef.clusterSeq = clusterSeq;
 		return serverDef;
 	}
 
 	/**
-	 * Creates the Siteminder {@link InitDef}
+	 * Creates the Siteminder {@link InitDef} containing one {@link ServerDef}
+	 * per configured policy server. The primary servers form the load-balanced
+	 * cluster; when failover servers are configured they are appended after
+	 * them and the Agent API fails over to them once the configured threshold
+	 * of primary server failures is exceeded.
+	 * <p>
+	 * Note: in the bundled Agent API the third constructor parameter is the
+	 * failover threshold (verified against the class bytecode); there is no
+	 * public setter for the failover flag, which the native API derives from
+	 * the server list and threshold.
 	 *
-	 * @param agentName        the name of the web agent
-	 * @param agentSecret      the secret of the web agent
-	 * @param failOver
-	 * @param serverDefinition the Siteminder {@link ServerDef}
-	 * @return
+	 * @param siteminderService the Siteminder service containing all the
+	 *                          configurations for the authentication connection
+	 * @param agentName         the name of the web agent
+	 * @param agentSecret       the secret of the web agent
+	 * @return {@link InitDef} with all configured policy servers
 	 */
-	public static InitDef createInitDefinition(String agentName, String agentSecret, boolean failOver,
-			ServerDef serverDefinition) {
-		InitDef initdef;
-		initdef = new InitDef(agentName, agentSecret, failOver, serverDefinition);
+	public static InitDef createInitDefinition(SiteminderService.Named siteminderService, String agentName,
+			String agentSecret) {
+		InitDef initdef = new InitDef(agentName, agentSecret,
+				siteminderService.failoverThreshold() != null ? siteminderService.failoverThreshold() : 1, null);
+		int clusterSeq = 0;
+		for (String ip : siteminderService.policyServerIPs()) {
+			initdef.addServerDef(createServerDefinition(siteminderService, ip, clusterSeq++));
+		}
+		for (String ip : siteminderService.failoverServerIPs()) {
+			initdef.addServerDef(createServerDefinition(siteminderService, ip, clusterSeq++));
+		}
 		return initdef;
 	}
 
@@ -91,14 +111,12 @@ public final class SmSdkUtils {
 	public static AgentAPI initConnectionAgent(SiteminderService.Named siteminderService, String webAgentSecret) {
 		// Initialize AgentAPI
 		AgentAPI agentAPI = new AgentAPI();
-		ServerDef serverDefinition;
 		InitDef initDefinition = new InitDef();
 
 		// Create SM server and init definitions
 		if (Boolean.TRUE.equals(siteminderService.is4xAgent())) {
-			serverDefinition = SmSdkUtils.createServerDefinition(siteminderService);
-			initDefinition = SmSdkUtils.createInitDefinition(siteminderService.webAgentName(), webAgentSecret, false,
-					serverDefinition);
+			initDefinition = SmSdkUtils.createInitDefinition(siteminderService, siteminderService.webAgentName(),
+					webAgentSecret);
 		} else {
 			logger.info("LegacySMValidateToken::process > Configuring AgentAPI for using a > 4.x web agent.");
 			int configStatus = agentAPI.getConfig(initDefinition, siteminderService.webAgentName(),
@@ -255,6 +273,19 @@ public final class SmSdkUtils {
 	}
 
 	/**
+	 * Returns the first primary policy server IP address of the cluster, used
+	 * for per-call Agent API operations that take an explicit server address.
+	 *
+	 * @param siteminderService the Siteminder cluster configuration
+	 * @return the first primary server IP, or {@code null} when none configured
+	 */
+	public static String primaryServerIp(SiteminderService.Named siteminderService) {
+		return siteminderService.policyServerIPs() != null
+				? siteminderService.policyServerIPs().stream().findFirst().orElse(null)
+				: null;
+	}
+
+	/**
 	 * Verifies if the required configuration fields are not empty, for both web
 	 * agent types.
 	 *
@@ -267,7 +298,8 @@ public final class SmSdkUtils {
 		if (Boolean.TRUE.equals(siteminderService.is4xAgent())) {
 			logger.info(
 					"SmSdkUtils::isNodeConfigurationValid() > Found valid configuration for Siteminder web agent 4.x");
-			return siteminderService.accountingPort() > 0 && siteminderService.authenticationPort() > 0
+			return siteminderService.policyServerIPs() != null && !siteminderService.policyServerIPs().isEmpty()
+					&& siteminderService.accountingPort() > 0 && siteminderService.authenticationPort() > 0
 					&& siteminderService.authorizationPort() > 0 && siteminderService.connectionMin() > 0
 					&& siteminderService.connectionMax() > 0 && siteminderService.connectionStep() > 0
 					&& siteminderService.timeout() > 0 && siteminderService.webAgentPasswordSecretId() != null;
