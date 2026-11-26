@@ -22,6 +22,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import com.iplanet.sso.SSOToken;
+import com.iplanet.sso.SSOException;
 import com.sun.identity.security.AdminTokenAction;
 import com.sun.identity.shared.Constants;
 import com.sun.identity.sm.ChoiceValues;
@@ -82,8 +83,11 @@ public class SiteminderServiceNameChoiceValues extends ChoiceValues {
 		try {
 			SSOToken token = AccessController.doPrivileged(AdminTokenAction.getInstance());
 			OrganizationConfigManager ocm = new OrganizationConfigManager(token, realmDn);
+			// Descend into the definitions container: getSubConfigNames(String)
+			// is an LDAP filter on the SAME level, not a path traversal.
 			Set<String> names = ocm.getServiceConfig(SERVICE_NAME)
-					.getSubConfigNames(DEFINITIONS_SUBCONFIG);
+					.getSubConfig(DEFINITIONS_SUBCONFIG)
+					.getSubConfigNames();
 			if (names == null || names.isEmpty()) {
 				choices.put(NO_DEFINITIONS, NO_DEFINITIONS);
 			} else {
@@ -91,7 +95,7 @@ public class SiteminderServiceNameChoiceValues extends ChoiceValues {
 					choices.put(name, name);
 				}
 			}
-		} catch (SMSException e) {
+		} catch (SMSException | SSOException e) {
 			choices.put(NO_DEFINITIONS, NO_DEFINITIONS);
 		}
 		return choices;
