@@ -146,7 +146,7 @@ public class LegacySMCreateForgeRockUser extends AbstractLegacyCreateForgeRockUs
 
 		if (!SmSdkUtils.isNodeConfigurationValid(siteminderService)) {
 			throw new NodeProcessException(
-					"LegacySMLogin::process > Configuration is not valid for the selected agent type");
+					"LegacySMCreateForgeRockUser::process > Configuration is not valid for the selected agent type");
 		}
 
 		String userName = context.sharedState.get(USERNAME).asString();

@@ -78,6 +78,15 @@ public class AddAttributesToObjectAttributesNode extends SingleOutcomeNode {
 	 * @return The copied shared/transient state
 	 */
 	public JsonValue putObjectAttributes(JsonValue copyState) {
+		// Leave non-object states (e.g. uninitialized empty states) untouched
+		if (!copyState.isMap()) {
+			return copyState;
+		}
+		// Nothing to add when no attributes are configured; keep the state as is
+		// instead of writing an empty objectAttributes map
+		if (config.attributesList().isEmpty()) {
+			return copyState;
+		}
 		// Initialize shared/transient state as map accordingly
 		Map<String, Object> mapSharedState;
 		if (copyState.isDefined(OBJECT_ATTRIBUTES)) {

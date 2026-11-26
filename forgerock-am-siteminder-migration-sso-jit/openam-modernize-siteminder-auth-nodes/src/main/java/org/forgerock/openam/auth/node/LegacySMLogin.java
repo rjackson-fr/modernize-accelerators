@@ -126,6 +126,10 @@ public class LegacySMLogin extends AbstractLegacyLoginNode {
 		String password = context.transientState.get(PASSWORD).asString();
 
 		AgentAPI agentAPI = SmSdkUtils.initConnectionAgent(siteminderService, webAgentSecret);
+		if (agentAPI == null) {
+			LOGGER.error("LegacySMLogin::process > AgentAPI init failed with status: -1");
+			throw new NodeProcessException("LegacySMLogin::process > AgentAPI init failed with status: -1");
+		}
 		Pair<SessionDef, AttributeList> session = getSession(agentAPI, username, password);
 
 		if (session == null) {

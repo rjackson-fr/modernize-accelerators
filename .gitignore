@@ -1,5 +1,8 @@
 
 *.class
+
+# Proprietary SiteMinder / OAM SDK jars - must not be committed
+*.jar
 forgerock-am-migration-sso-jit/openam-modernize-auth-nodes/target/classes/org/forgerock/openam/auth/node/SetUserPassword.properties
 forgerock-am-migration-sso-jit/openam-modernize-auth-nodes/target/classes/org/forgerock/openam/auth/node/OracleLegacyLogin.properties
 forgerock-am-migration-sso-jit/openam-modernize-auth-nodes/target/classes/org/forgerock/openam/auth/node/LegacyLogin.properties
